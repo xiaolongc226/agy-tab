@@ -1,0 +1,47 @@
+{
+  "manifest_version": 3,
+  "name": "AgyTab — Antigravity in Every Tab",
+  "version": "0.1.0",
+  "description": "Your Google Antigravity agent in every Chrome tab. Per-tab conversations, live page & multi-tab context, highlights, and scoped browser tools.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxc3YoeRKqfJ2XOk0zI0hmc6+4rBlqMnyncsoXj6En7omLvK8xEqTjkZ+T43LMWS8nNcFz9wIPntAeQ/4AXr1RVM6OX5hloAZ4YLAXD3dWeCxYI8L3EC9mIIiGK+Ve2l2KFNj3/s+a+SL1xAP0BY4uT9izcpyujDPAypWPIVF7qmAGN0nRFBbEMJcnFvWt6Wfv5ShQS5lIxa/p8Atxw3uoHt22dkNAJtvim6JY/DYQ6okXBvczdfNUxzCdsQ9Blv5LFX88OA+IaOYA53bVV7pK7553h4Mg3CYBsaxQ7wpPQjD08Z+mDqypt1897Bq5AUBCY3q8gHbwr7pd3oTFsSuxQIDAQAB",
+  "permissions": [
+    "sidePanel",
+    "tabs",
+    "activeTab",
+    "scripting",
+    "storage",
+    "nativeMessaging",
+    "contextMenus"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "Open AgyTab Sidebar",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png"
+    }
+  },
+  "side_panel": {
+    "default_path": "ui/sidebar.html"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["content/page-bridge.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

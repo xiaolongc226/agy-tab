@@ -1,0 +1,22 @@
+{
+  "name": "agy-tab",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Antigravity edition of Tabgent — Your Google Antigravity agent in every Chrome tab",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/xiaolongc226/agy-tab.git"
+  },
+  "type": "module",
+  "scripts": {
+    "install:host": "node scripts/install.mjs",
+    "uninstall:host": "node scripts/uninstall.mjs",
+    "package:cws": "node scripts/package-cws.mjs",
+    "test": "node --test test/*.test.mjs",
+    "test:e2e": "node test/e2e-live.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

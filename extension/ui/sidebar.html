@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AgyTab — Antigravity in Every Tab</title>
+    <link rel="stylesheet" href="sidebar.css" />
+  </head>
+  <body>
+    <div id="app" class="app-shell">
+      <!-- Top Header -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="brand-badge" title="AgyTab — Antigravity in Every Tab">
+            <img src="../icons/icon32.png" alt="AgyTab" class="brand-icon" />
+            <span class="brand-name">AgyTab</span>
+          </div>
+          <button id="statusPill" class="status-pill status-connecting" type="button" title="Connection status">
+            <span class="status-dot"></span>
+            <span id="statusText">Connecting…</span>
+          </button>
+        </div>
+
+        <div class="topbar-actions">
+          <button id="btnHistory" class="icon-btn" type="button" title="Page &amp; recent conversations">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M3 10a7 7 0 1 0 2-4.9M3 3.5V7h3.5M10 6.5V10l2.5 1.5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+          <button id="btnNewChat" class="icon-btn" type="button" title="New conversation for this tab">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7">
+              <path d="M10 4v12M4 10h12" stroke-linecap="round" />
+            </svg>
+          </button>
+          <button id="btnExport" class="icon-btn" type="button" title="Export conversation as Markdown">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M10 3v9m0 0l-3-3m3 3l3-3M4 14v1.5A1.5 1.5 0 0 0 5.5 17h9a1.5 1.5 0 0 0 1.5-1.5V14" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+          <button id="btnFullPage" class="icon-btn" type="button" title="Open in full tab">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M12 3h5v5M17 3l-6 6M8 17H3v-5M3 17l6-6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+          <button id="btnTheme" class="icon-btn" type="button" title="Toggle theme">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M10 3v1.5M10 15.5V17M3 10h1.5M15.5 10H17M5.1 5.1l1.1 1.1M13.8 13.8l1.1 1.1M14.9 5.1l-1.1 1.1M6.2 13.8l-1.1 1.1M13 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0z" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Active Tab Context Bar -->
+      <div class="tab-bar">
+        <button id="tabContextPill" class="tab-pill" type="button" title="Click to view bound tab details">
+          <img id="tabFavicon" class="tab-favicon hidden" alt="" />
+          <span id="tabTitle" class="tab-title">Detecting active tab…</span>
+          <span id="tabBadge" class="tab-badge hidden"></span>
+        </button>
+        <div id="usageBadge" class="usage-badge hidden" title="Context window usage"></div>
+      </div>
+
+      <!-- Tab Details Popover -->
+      <div id="tabPopover" class="popover hidden">
+        <div class="popover-row">
+          <span class="popover-label">Tab ID</span>
+          <span id="popTabId" class="popover-val">—</span>
+        </div>
+        <div class="popover-row">
+          <span class="popover-label">URL</span>
+          <span id="popUrl" class="popover-val popover-url">—</span>
+        </div>
+        <div class="popover-row">
+          <span class="popover-label">Session</span>
+          <span id="popSession" class="popover-val">—</span>
+        </div>
+      </div>
+
+      <!-- History Drawer -->
+      <aside id="historyDrawer" class="drawer hidden">
+        <div class="drawer-header">
+          <span class="drawer-title">Conversations</span>
+          <button id="btnCloseHistory" class="icon-btn" type="button" title="Close">&times;</button>
+        </div>
+        <div class="drawer-body">
+          <div class="drawer-section">
+            <div class="drawer-section-label">This page</div>
+            <div id="historyForPage" class="history-list"></div>
+          </div>
+          <div class="drawer-section">
+            <div class="drawer-section-label">Recent</div>
+            <div id="historyRecent" class="history-list"></div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Chat Area -->
+      <main id="chatStream" class="chat-stream">
+        <!-- Bridge Error / Auth Banner -->
+        <div id="bridgeBanner" class="bridge-banner hidden">
+          <div class="banner-title" id="bannerTitle">Bridge disconnected</div>
+          <div class="banner-desc" id="bannerDesc"></div>
+          <div class="banner-actions">
+            <button id="btnBannerRetry" class="btn-primary" type="button">Reconnect</button>
+            <button id="btnBannerLogin" class="btn-secondary hidden" type="button">Sign in with Google</button>
+          </div>
+        </div>
+
+        <!-- Empty State -->
+        <section id="emptyState" class="empty-state">
+          <div class="empty-hero">
+            <img src="../icons/icon128.png" alt="AgyTab" class="empty-logo" />
+            <h1>Your Antigravity agent in every tab</h1>
+            <p>Ask about this page, compare open tabs, highlight passages, or fill forms with scoped browser tools.</p>
+          </div>
+          <div class="starter-grid">
+            <button class="starter-card" type="button" data-prompt="Summarize this page in concise bullet points and highlight the most important takeaway.">
+              <span class="starter-title">Summarize this page</span>
+              <span class="starter-sub">Read &amp; distill the current tab</span>
+            </button>
+            <button class="starter-card" type="button" data-prompt="List my open tabs in this window and compare their key topics or differences.">
+              <span class="starter-title">Compare open tabs</span>
+              <span class="starter-sub">Cross-reference tabs in this window</span>
+            </button>
+            <button class="starter-card" type="button" data-prompt="Find the most important claims or facts on this page and highlight the key sentence directly on the page.">
+              <span class="starter-title">Highlight key facts</span>
+              <span class="starter-sub">Annotate directly on the webpage</span>
+            </button>
+            <button class="starter-card" type="button" data-prompt="Extract the key structured data, specs, or links from this page into a clean Markdown table.">
+              <span class="starter-title">Extract as table</span>
+              <span class="starter-sub">Turn page info into structured data</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Dynamic Message List -->
+        <div id="messagesList" class="messages-list"></div>
+
+        <!-- Inline Permission Approval Cards -->
+        <div id="permissionsList" class="permissions-list"></div>
+
+        <!-- Session Error Box -->
+        <div id="sessionError" class="session-error hidden"></div>
+      </main>
+
+      <!-- Composer Footer -->
+      <footer class="composer-wrap">
+        <!-- Selection Quote Draft -->
+        <div id="selectionChip" class="selection-chip hidden">
+          <div class="selection-chip-head">
+            <span class="selection-chip-label">Selected text</span>
+            <div class="selection-chip-actions">
+              <button id="btnExpandSelection" class="mini-link" type="button">Expand</button>
+              <button id="btnDismissSelection" class="mini-link" type="button" title="Exclude selection">&times;</button>
+            </div>
+          </div>
+          <div id="selectionChipText" class="selection-chip-text"></div>
+        </div>
+
+        <!-- Attachments Strip -->
+        <div id="attachmentsStrip" class="attachments-strip hidden"></div>
+
+        <!-- Slash Command Menu -->
+        <div id="slashMenu" class="slash-menu hidden"></div>
+
+        <!-- Prompt Box -->
+        <div id="composerBox" class="composer-box">
+          <textarea
+            id="promptInput"
+            class="prompt-input"
+            rows="1"
+            placeholder="Ask Antigravity about this tab… (Enter to send, / for commands)"
+          ></textarea>
+
+          <!-- Single-Line Bottom Toolbar -->
+          <div class="composer-toolbar">
+            <div class="toolbar-left">
+              <button id="btnAttach" class="tool-icon-btn" type="button" title="Attach image or file">
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <path d="M13.5 6.5l-5.6 5.6a2 2 0 1 0 2.8 2.8l6.3-6.3a3.5 3.5 0 0 0-5-5l-6.5 6.5a5 5 0 0 0 7.1 7.1l5.4-5.4" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+              <input id="fileInput" type="file" multiple accept="image/*,.txt,.md,.json,.csv,.js,.ts,.py,.html,.css,.pdf" class="hidden" />
+
+              <select id="modelSelect" class="toolbar-select" title="Model">
+                <option value="">Default model</option>
+              </select>
+
+              <select id="effortSelect" class="toolbar-select toolbar-select-sm" title="Thinking level">
+                <option value="low">Low</option>
+                <option value="medium">Med</option>
+                <option value="high" selected>High</option>
+                <option value="xhigh">Extra</option>
+              </select>
+
+              <select id="approvalSelect" class="toolbar-select toolbar-select-sm" title="Tool approval policy">
+                <option value="auto-safe">Safe Auto</option>
+                <option value="ask">Ask</option>
+                <option value="full">Full</option>
+              </select>
+
+              <select id="scopeSelect" class="toolbar-select toolbar-select-sm" title="Browser tab scope">
+                <option value="current-window">Window</option>
+                <option value="current-tab">This Tab</option>
+                <option value="all-windows">All</option>
+              </select>
+
+              <button id="btnPlanMode" class="plan-pill" type="button" title="Toggle Plan mode">Plan</button>
+            </div>
+
+            <div class="toolbar-right">
+              <button id="btnSend" class="send-btn" type="button" title="Send message (Enter)">
+                <svg id="iconSend" viewBox="0 0 20 20" fill="currentColor">
+                  <path d="M10 3.2a.75.75 0 0 1 .53.22l5.25 5.25a.75.75 0 1 1-1.06 1.06l-3.97-3.97V16a.75.75 0 0 1-1.5 0V5.76L5.28 9.73a.75.75 0 0 1-1.06-1.06l5.25-5.25A.75.75 0 0 1 10 3.2z" />
+                </svg>
+                <svg id="iconStop" class="hidden" viewBox="0 0 20 20" fill="currentColor">
+                  <rect x="5" y="5" width="10" height="10" rx="2" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </footer>
+    </div>
+
+    <script type="module" src="sidebar.js"></script>
+  </body>
+</html>
