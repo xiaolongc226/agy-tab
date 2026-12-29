@@ -4,6 +4,9 @@
 
 **AgyTab** 是 Google Antigravity 版的 [Tabgent](https://github.com/FibonaAI/tabgent)：一个开源 Chrome Manifest V3 侧边栏扩展，直接通过官方 `agy acp`（Agent Client Protocol）与你本机已登录的 Google Antigravity 账号相连，**无需额外配置 API Key**、**无任何云端中转服务器**、**零第三方 npm 依赖**。
 
+> Chrome 应用商店页面（审核中 / Pending review）：https://chromewebstore.google.com/detail/cldclocaieajfgcbmkaimbcghokadich
+> 审核通过后可直接从 Chrome 应用商店一键安装扩展，再运行一次本机桥接安装脚本即可使用；审核期间可按下方步骤直接本地加载 `extension/`。
+
 ---
 
 ## 一键交给你的 Agent 安装（推荐 / Agent-Ready）
@@ -16,14 +19,14 @@
 1. 检查本机是否已安装 Node.js 18+ 和 Antigravity CLI（agy）；如果缺少 agy，请使用官方脚本安装（curl -fsSL https://antigravity.google/cli/install.sh | bash），并运行 `agy login --status` 确认登录状态。
 2. 将仓库克隆到稳定的本地目录（例如 ~/agy-tab），阅读仓库内的 AGENTS.md。
 3. 在仓库目录运行 `npm run install:host` 和 `npm test` 验证本机 Native Messaging Host 与测试通过。
-4. 引导我打开 chrome://extensions 开启开发者模式，点击「加载已解压的扩展程序」选择 ~/agy-tab/extension，并确认侧边栏显示绿色 Antigravity 连接状态。
+4. 引导我安装 Chrome 扩展（若 Chrome 应用商店已上线则直接安装 https://chromewebstore.google.com/detail/cldclocaieajfgcbmkaimbcghokadich ；否则打开 chrome://extensions 开启开发者模式，点击「加载已解压的扩展程序」选择 ~/agy-tab/extension），并确认侧边栏显示绿色 Antigravity 连接状态。
 ```
 
 > 也可以直接把仓库链接 `https://github.com/xiaolongc226/agy-tab` 发给你的 Agent 说“帮我安装这个插件”，仓库内置了 [AGENTS.md](AGENTS.md) 供 Agent 自动遵循。
 
 ---
 
-## 手动快速安装（macOS / Linux）
+## 手动安装（macOS / Linux）
 
 ### 前置要求
 - **Google Chrome**（或 Arc / Brave / Edge）
@@ -34,20 +37,25 @@
   agy login --status
   ```
 
-### 安装步骤
-1. 克隆仓库到稳定目录：
-   ```bash
-   git clone https://github.com/xiaolongc226/agy-tab.git ~/agy-tab
-   cd ~/agy-tab
-   ```
-2. 注册 Chrome Native Messaging Host（macOS 也可直接双击 `Install.command`）：
-   ```bash
-   npm run install:host
-   ```
-   > 脚本会自动同时注册本地解压版扩展 ID 与 Chrome 应用商店正式版 ID（`cldclocaieajfgcbmkaimbcghokadich`），两种安装方式均可开箱即用。
-3. 打开 Chrome 访问 `chrome://extensions`，开启右上角 **开发者模式（Developer mode）**。
-4. 点击 **加载已解压的扩展程序（Load unpacked）**，选择 `~/agy-tab/extension`。
-5. 将 **AgyTab** 固定到工具栏，点击图标打开侧边栏，看到绿色 **Antigravity** 状态胶囊后，试试发送：**“总结这个页面”**。
+### 第一步：注册本机桥接（Native Messaging Host）
+无论你是从 **Chrome 应用商店** 还是 **本地解压目录** 安装扩展，都需要在本机注册一次本地桥接（用于把 Chrome 侧边栏安全连接到你本机的 `agy acp`）：
+
+```bash
+git clone https://github.com/xiaolongc226/agy-tab.git ~/agy-tab
+cd ~/agy-tab
+npm run install:host   # macOS 也可直接双击 Install.command
+```
+
+> `install:host` 会自动同时将 **Chrome 应用商店正式版 ID**（`cldclocaieajfgcbmkaimbcghokadich`）和 **本地解压版 ID**（`ekecnmffdcpegjcnbcgijmfmeceiejmc`）写入 Chrome Native Messaging 白名单，两种方式开箱即用。
+
+### 第二步：在 Chrome 安装扩展（二选一）
+- **方式 A · Chrome 应用商店（上线后推荐）**：
+  直接打开 https://chromewebstore.google.com/detail/cldclocaieajfgcbmkaimbcghokadich 点击「添加至 Chrome」（目前处于 Chrome 应用商店审核中）。
+- **方式 B · 本地加载（立即可用）**：
+  1. 打开 `chrome://extensions`，开启右上角 **开发者模式（Developer mode）**；
+  2. 点击 **加载已解压的扩展程序（Load unpacked）**，选择 `~/agy-tab/extension`。
+
+安装后将 **AgyTab** 固定到工具栏，点击图标打开侧边栏，看到绿色 **Antigravity** 状态胶囊后，试试发送：**“总结这个页面”**。
 
 ---
 
@@ -71,7 +79,7 @@
 
 ---
 
-## 架构
+## 架构与已知说明
 
 ```text
 Chrome Side Panel (extension/ui/)
@@ -82,6 +90,10 @@ Local Node.js Bridge (bridge/host.js + bridge-core.js)
   ↕ ACP JSON-RPC over stdio           ↕ Streamable HTTP MCP (127.0.0.1 + Bearer Token)
 agy acp --sandbox  ←──────────────────┘
 ```
+
+### 关于会话同步（与 Antigravity Desktop App 的关系）
+- AgyTab 底层对接官方 **Antigravity CLI（`agy acp`）**，会话数据存储在 Antigravity CLI 会话库中（默认工作目录 `~/.agytab/workspace`），**不会实时显示在 Antigravity Desktop App 桌面端的左侧会话列表里**（这与 Antigravity 官方 CLI/ACP 与 Desktop App 分离存储的机制一致，也与原版 Tabgent 不实时同步 Codex Desktop 的边界相同）。
+- 你可以在 **AgyTab 侧边栏左上角的历史抽屉** 按页面 URL / 最近记录随时找回对话，也可以在终端执行 `cd ~/.agytab/workspace && agy` 后运行 `/resume` 继续同一会话。
 
 ---
 
@@ -105,6 +117,14 @@ npm run uninstall:host
 ```
 
 日志文件位于 `~/Library/Logs/AgyTab/bridge.log`。隐私说明见 [PRIVACY.md](PRIVACY.md)。
+
+---
+
+## 致谢 / Acknowledgements
+
+本项目在产品理念、交互设计与本地桥接架构上深受 **[FibonaAI/tabgent](https://github.com/FibonaAI/tabgent)**（MIT 开源项目）的启发与参考（包括按 Tab 隔离会话、单行底部工具栏、页面会话历史、受控浏览器工具作用域与 Agent-Ready 安装引导等设计）。在此向 **FibonaAI** 及 Tabgent 贡献者致以诚挚感谢！
+
+AgyTab 为面向 Google Antigravity（`agy acp` + MCP）独立实现的开源项目，与 Google 或 FibonaAI 无官方隶属关系。
 
 ## License
 
