@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "AgyTab — Antigravity in Every Tab",
   "version": "0.1.0",
-  "description": "Your Google Antigravity agent in every Chrome tab. Per-tab conversations, live page & multi-tab context, highlights, and scoped browser tools.",
+  "description": "Your Google Antigravity agent in every Chrome tab — per-tab chat, live page & multi-tab context, highlights, and tools.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxc3YoeRKqfJ2XOk0zI0hmc6+4rBlqMnyncsoXj6En7omLvK8xEqTjkZ+T43LMWS8nNcFz9wIPntAeQ/4AXr1RVM6OX5hloAZ4YLAXD3dWeCxYI8L3EC9mIIiGK+Ve2l2KFNj3/s+a+SL1xAP0BY4uT9izcpyujDPAypWPIVF7qmAGN0nRFBbEMJcnFvWt6Wfv5ShQS5lIxa/p8Atxw3uoHt22dkNAJtvim6JY/DYQ6okXBvczdfNUxzCdsQ9Blv5LFX88OA+IaOYA53bVV7pK7553h4Mg3CYBsaxQ7wpPQjD08Z+mDqypt1897Bq5AUBCY3q8gHbwr7pd3oTFsSuxQIDAQAB",
   "permissions": [
     "sidePanel",

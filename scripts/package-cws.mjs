@@ -215,6 +215,9 @@ function main() {
   const stagedManifestPath = path.join(stageDir, 'manifest.json');
   const manifest = JSON.parse(fs.readFileSync(stagedManifestPath, 'utf8'));
   const version = manifest.version;
+  if ((manifest.description || '').length > 132) {
+    throw new Error(`manifest.description exceeds Chrome Web Store 132-char limit (${manifest.description.length})`);
+  }
   delete manifest.key;
   fs.writeFileSync(stagedManifestPath, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
 
