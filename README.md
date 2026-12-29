@@ -44,7 +44,7 @@
    ```bash
    npm run install:host
    ```
-   > 如果你是从 Chrome 应用商店安装的扩展，运行 `npm run install:host -- --ext-id=<你的扩展ID>` 即可将商店版 ID 一并写入白名单。
+   > 脚本会自动同时注册本地解压版扩展 ID 与 Chrome 应用商店正式版 ID（`cldclocaieajfgcbmkaimbcghokadich`），两种安装方式均可开箱即用。
 3. 打开 Chrome 访问 `chrome://extensions`，开启右上角 **开发者模式（Developer mode）**。
 4. 点击 **加载已解压的扩展程序（Load unpacked）**，选择 `~/agy-tab/extension`。
 5. 将 **AgyTab** 固定到工具栏，点击图标打开侧边栏，看到绿色 **Antigravity** 状态胶囊后，试试发送：**“总结这个页面”**。

@@ -36,8 +36,8 @@ If a user gives you this repository (`https://github.com/xiaolongc226/agy-tab`) 
    npm run install:host
    ```
    - This automatically creates `~/.agytab/run-host.sh` with absolute `node` and `agy` paths.
-   - It registers `com.agytab.bridge.json` for Google Chrome (and Arc / Brave / Chrome Beta / Canary if present).
-   - If the user installed the extension from the Chrome Web Store with a custom Extension ID, pass `--ext-id=<CHROME_WEB_STORE_ID>`.
+   - It registers `com.agytab.bridge.json` for Google Chrome (and Arc / Brave / Chrome Beta / Canary if present), automatically whitelisting both the unpacked Extension ID (`ekecnmffdcpegjcnbcgijmfmeceiejmc`) and the Chrome Web Store Extension ID (`cldclocaieajfgcbmkaimbcghokadich`).
+   - If the user repackaged the extension with a custom Extension ID, pass `--ext-id=<CUSTOM_ID>`.
 3. Verify the installation:
    ```bash
    npm test

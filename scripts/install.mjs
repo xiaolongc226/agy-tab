@@ -18,6 +18,7 @@ const extDir = path.join(repoRoot, 'extension');
 const manifestPath = path.join(extDir, 'manifest.json');
 const hostJsPath = path.join(repoRoot, 'bridge', 'host.js');
 const HOST_NAME = 'com.agytab.bridge';
+const CWS_EXTENSION_ID = 'cldclocaieajfgcbmkaimbcghokadich';
 
 function computeExtensionIdFromKey(keyB64) {
   const der = Buffer.from(keyB64, 'base64');
@@ -77,7 +78,7 @@ function main() {
   const isCheckOnly = process.argv.includes('--check');
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
   const unpackedExtId = computeExtensionIdFromKey(manifest.key);
-  const allExtIds = Array.from(new Set([unpackedExtId, ...parseExtraExtIds()]));
+  const allExtIds = Array.from(new Set([unpackedExtId, CWS_EXTENSION_ID, ...parseExtraExtIds()]));
   const nodeBin = process.execPath;
   const agyBin = findAgyBinary();
   const wrapperPath = path.join(os.homedir(), '.agytab', 'run-host.sh');
