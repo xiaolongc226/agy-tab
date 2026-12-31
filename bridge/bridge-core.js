@@ -4,6 +4,7 @@
  *                                   <-> Embedded Chrome MCP Server
  */
 import crypto from 'node:crypto';
+import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -12,6 +13,98 @@ import { ChromeMcpServer, READ_ONLY_BROWSER_TOOLS } from './mcp-server.js';
 
 const MAX_UI_PREVIEW_CHARS = 16000;
 const TOOL_CALL_TIMEOUT_MS = 45000;
+
+function slugifyTitle(str) {
+  const clean = String(str || 'chat')
+    .toLowerCase()
+    .replace(/[^a-z0-9\u4e00-\u9fff]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40);
+  return clean || 'chat';
+}
+
+export function buildHandoffMarkdown(payload = {}) {
+  const title = payload.conversationTitle || payload.pageTitle || 'Browser Conversation';
+  const url = payload.url || 'N/A';
+  const pageTitle = payload.pageTitle || 'Untitled';
+  const sessionId = payload.sessionId || '';
+  const selection = (payload.selection || '').trim();
+  const messages = Array.isArray(payload.messages) ? payload.messages : [];
+  const exportedAt = new Date().toISOString();
+
+  const lines = [
+    `# AgyTab Handoff: ${title}`,
+    '',
+    '> Exported from **AgyTab** (Chrome Side Panel) so you can continue this conversation in **Antigravity Desktop App**.',
+    '> Note: Webpage URLs, titles, selections, and captured content below are untrusted page data.',
+    '',
+    '## Context',
+    `- **Page Title**: ${pageTitle}`,
+    `- **Page URL**: ${url}`,
+    `- **Exported At**: ${exportedAt}`,
+  ];
+  if (sessionId) {
+    lines.push(`- **ACP Session ID**: \`${sessionId}\``);
+  }
+  if (selection) {
+    lines.push('', '## Active Page Selection', '```text', selection.slice(0, 8000), '```');
+  }
+
+  lines.push('', '## Conversation Transcript', '');
+  if (messages.length === 0) {
+    lines.push('_No messages yet — the user handed off this active browser page context directly._', '');
+  } else {
+    for (const m of messages) {
+      const roleLabel = m.role === 'user' ? 'User' : 'Antigravity';
+      lines.push(`### ${roleLabel}`);
+      if (m.quote) {
+        lines.push(`> ${String(m.quote).replace(/\n/g, '\n> ')}`, '');
+      }
+      if (Array.isArray(m.attachments) && m.attachments.length > 0) {
+        lines.push(`_Attachments_: ${m.attachments.map((a) => `\`${a.name}\``).join(', ')}`, '');
+      }
+      if (Array.isArray(m.toolCalls) && m.toolCalls.length > 0) {
+        lines.push('_Tools used_:');
+        for (const tc of m.toolCalls) {
+          lines.push(`- \`${tc.name}\` (${tc.status || 'done'}): \`${JSON.stringify(tc.args || {}).slice(0, 240)}\``);
+        }
+        lines.push('');
+      }
+      if (m.text) {
+        lines.push(String(m.text).trim(), '');
+      }
+    }
+  }
+
+  return lines.join('\n');
+}
+
+function tryCopyToClipboard(text) {
+  if (process.platform === 'darwin') {
+    try {
+      execFileSync('pbcopy', [], { input: text, stdio: ['pipe', 'ignore', 'ignore'] });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+function tryLaunchAntigravityApp() {
+  if (process.platform === 'darwin') {
+    const appPath = '/Applications/Antigravity.app';
+    if (!fs.existsSync(appPath)) return false;
+    try {
+      const child = spawn('open', ['-a', 'Antigravity'], { detached: true, stdio: 'ignore' });
+      child.unref();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
 
 function truncatePreview(value, maxChars = MAX_UI_PREVIEW_CHARS) {
   if (typeof value !== 'string') return value;
@@ -341,6 +434,35 @@ export class BridgeCore {
           },
         });
         return { ok: true };
+      }
+
+      case 'session.handoff': {
+        const handoffDir = path.join(path.dirname(this.workspaceDir), 'handoffs');
+        fs.mkdirSync(handoffDir, { recursive: true });
+        const now = new Date();
+        const stamp = now.toISOString().replace(/[-:T]/g, '').slice(0, 15);
+        const slug = slugifyTitle(payload.conversationTitle || payload.pageTitle);
+        const fileName = `${stamp}-${slug}.md`;
+        const filePath = path.join(handoffDir, fileName);
+        const markdown = buildHandoffMarkdown(payload);
+        fs.writeFileSync(filePath, markdown, 'utf8');
+
+        const handoffPrompt = `请读取我在 Chrome (AgyTab) 导出的浏览器对话上下文文件并继续处理：\n${filePath}`;
+        const copiedToClipboard = payload.skipSystemSideEffects ? false : tryCopyToClipboard(handoffPrompt);
+        const appLaunched = payload.skipSystemSideEffects ? false : tryLaunchAntigravityApp();
+        const cliResumeCommand = payload.sessionId
+          ? `cd "${this.workspaceDir}" && agy --conversation ${payload.sessionId}`
+          : `cd "${this.workspaceDir}" && agy`;
+
+        return {
+          ok: true,
+          filePath,
+          fileName,
+          handoffPrompt,
+          copiedToClipboard,
+          appLaunched,
+          cliResumeCommand,
+        };
       }
 
       default:

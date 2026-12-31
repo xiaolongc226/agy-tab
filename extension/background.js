@@ -886,6 +886,21 @@ async function handleUiMessage(port, meta, msg) {
       break;
     }
 
+    case 'ui.handoff': {
+      if (!meta.boundTabId) return;
+      const state = await getOrCreateTabState(meta.boundTabId);
+      const res = await bridgeRequest('session.handoff', {
+        sessionId: state.sessionId || '',
+        conversationTitle: state.conversationTitle || '',
+        pageTitle: state.title || '',
+        url: state.url || '',
+        selection: state.selection || '',
+        messages: state.messages || [],
+      });
+      port.postMessage({ type: 'handoff.result', result: res });
+      break;
+    }
+
     case 'ui.openLink': {
       const url = msg.url;
       if (!url) return;

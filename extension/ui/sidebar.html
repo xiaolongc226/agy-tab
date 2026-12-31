@@ -32,6 +32,11 @@
               <path d="M10 4v12M4 10h12" stroke-linecap="round" />
             </svg>
           </button>
+          <button id="btnHandoff" class="icon-btn icon-btn-accent" type="button" title="Continue this conversation in Antigravity Desktop App">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M11 3h6v6M17 3l-8 8M14 11.5V15a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3.5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
           <button id="btnExport" class="icon-btn" type="button" title="Export conversation as Markdown">
             <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">
               <path d="M10 3v9m0 0l-3-3m3 3l3-3M4 14v1.5A1.5 1.5 0 0 0 5.5 17h9a1.5 1.5 0 0 0 1.5-1.5V14" stroke-linecap="round" stroke-linejoin="round" />
@@ -103,6 +108,20 @@
           <div class="banner-actions">
             <button id="btnBannerRetry" class="btn-primary" type="button">Reconnect</button>
             <button id="btnBannerLogin" class="btn-secondary hidden" type="button">Sign in with Google</button>
+          </div>
+        </div>
+
+        <!-- Handoff to Antigravity App Banner -->
+        <div id="handoffBanner" class="handoff-banner hidden">
+          <div class="handoff-head">
+            <span id="handoffTitle" class="handoff-title">Ready in Antigravity App</span>
+            <button id="btnCloseHandoff" class="mini-link" type="button" title="Dismiss">&times;</button>
+          </div>
+          <div id="handoffDesc" class="handoff-desc"></div>
+          <div class="handoff-actions">
+            <button id="btnCopyHandoffPrompt" class="btn-primary btn-xs" type="button">Copy Prompt</button>
+            <button id="btnCopyHandoffPath" class="btn-secondary btn-xs" type="button">Copy Path</button>
+            <button id="btnCopyCliResume" class="btn-secondary btn-xs" type="button">CLI Resume</button>
           </div>
         </div>
 

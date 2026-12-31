@@ -249,6 +249,7 @@ Key features:
 • Per-Tab Conversations: Each Chrome tab maintains its own Antigravity session. Switch tabs to switch conversations, or expand any chat into a full-page tab.
 • Live Page & Multi-Tab Context: Summarize articles, compare open tabs in your window, quote selected text, or attach screenshots and files.
 • Scoped Browser Tools: Read clean page text, list tabs, highlight passages directly on the page, take screenshots, and fill forms or click buttons with explicit user approval.
+• One-Click Handoff to Antigravity App: Export any browser tab conversation (URL, selection, transcript) to ~/.agytab/handoffs/, copy the ready-to-paste handoff prompt, and launch Antigravity Desktop App in one click.
 • Privacy & Local Bridge: Connects directly to your local Antigravity CLI (\`agy acp\`) via Chrome Native Messaging. No AgyTab cloud servers or API keys required.
 
 Requirements:

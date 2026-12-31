@@ -1,9 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import { NativeMessagingReader, writeNativeMessage } from '../bridge/native-framing.js';
 import { ChromeMcpServer, CHROME_BROWSER_TOOLS } from '../bridge/mcp-server.js';
-import { buildBrowserContextBlock } from '../bridge/bridge-core.js';
+import { BridgeCore, buildBrowserContextBlock, buildHandoffMarkdown } from '../bridge/bridge-core.js';
 import { renderMarkdown } from '../extension/ui/markdown.js';
 import { isRestrictedUrl, isHttpUrl } from '../extension/browser-tools.js';
 
@@ -172,4 +175,58 @@ test('URL safety helpers classify restricted and HTTP URLs accurately', () => {
   assert.equal(isRestrictedUrl('https://github.com/FibonaAI/tabgent'), false);
   assert.equal(isHttpUrl('https://example.com'), true);
   assert.equal(isHttpUrl('javascript:void(0)'), false);
+});
+
+test('buildHandoffMarkdown and BridgeCore session.handoff export clean handoff files', async () => {
+  const md = buildHandoffMarkdown({
+    conversationTitle: 'Compare Pricing Tabs',
+    pageTitle: 'Cloud B Pricing',
+    url: 'https://cloud-b.dev/pricing',
+    sessionId: 'sess-xyz-123',
+    selection: 'Enterprise $0.06/hr',
+    messages: [
+      { role: 'user', text: 'Compare these plans', quote: 'Enterprise $0.06/hr' },
+      {
+        role: 'assistant',
+        text: 'Option B is cheaper and multi-region.',
+        toolCalls: [{ name: 'browser_read_page', status: 'completed', args: { tabId: 102 } }],
+      },
+    ],
+  });
+  assert.match(md, /# AgyTab Handoff: Compare Pricing Tabs/);
+  assert.match(md, /https:\/\/cloud-b\.dev\/pricing/);
+  assert.match(md, /sess-xyz-123/);
+  assert.match(md, /browser_read_page/);
+  assert.match(md, /Option B is cheaper/);
+
+  const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), 'agytab-handoff-test-'));
+  const sent = [];
+  const bridge = new BridgeCore({
+    sendMessage: (m) => sent.push(m),
+    workspaceDir: path.join(tmpBase, 'workspace'),
+  });
+  try {
+    await bridge.handleIncoming({
+      id: 42,
+      type: 'session.handoff',
+      payload: {
+        conversationTitle: 'Issue #99 Debug',
+        pageTitle: 'GitHub Issue',
+        url: 'https://github.com/xiaolongc226/agy-tab/issues/99',
+        sessionId: 'sess-99',
+        messages: [{ role: 'user', text: 'Investigate this bug' }],
+        skipSystemSideEffects: true,
+      },
+    });
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].ok, true);
+    const res = sent[0].result;
+    assert.ok(fs.existsSync(res.filePath), 'Handoff markdown file should exist on disk');
+    assert.match(res.handoffPrompt, new RegExp(res.fileName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    assert.match(res.cliResumeCommand, /agy --conversation sess-99/);
+    const written = fs.readFileSync(res.filePath, 'utf8');
+    assert.match(written, /Investigate this bug/);
+  } finally {
+    fs.rmSync(tmpBase, { recursive: true, force: true });
+  }
 });

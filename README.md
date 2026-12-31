@@ -75,6 +75,7 @@ npm run install:host   # macOS 也可直接双击 Install.command
   - 审批策略：`Safe Auto`（自动放行只读浏览工具，点击/输入/跳转及本机命令弹窗确认）、`Ask`（全部确认）、`Full`（全部自动放行）
   - 标签页作用域：`This Tab`（仅当前页）、`Window`（当前窗口，默认）、`All`（所有窗口）
 - **模型、思考深度与模式切换**：动态读取你账号可用的 Antigravity 模型、Thinking Level（Low / Medium / High / Extra）以及 Plan 模式。
+- **一键转入 Antigravity Desktop App（Handoff）**：点击侧边栏顶部（或任意回复底部）的「Continue in Antigravity App」按钮，自动将当前网页上下文与完整对话记录导出到 `~/.agytab/handoffs/`、复制交接提示词到剪贴板，并一键唤起本地 Antigravity Desktop App，`⌘V` 粘贴即可在桌面端接着写代码或跑复杂任务。
 - **页面会话历史与附件**：按 URL 索引保存历史会话（随时恢复），支持拖拽/粘贴截图和文件附件，支持一键导出 Markdown。
 
 ---
@@ -92,8 +93,9 @@ agy acp --sandbox  ←──────────────────┘
 ```
 
 ### 关于会话同步（与 Antigravity Desktop App 的关系）
-- AgyTab 底层对接官方 **Antigravity CLI（`agy acp`）**，会话数据存储在 Antigravity CLI 会话库中（默认工作目录 `~/.agytab/workspace`），**不会实时显示在 Antigravity Desktop App 桌面端的左侧会话列表里**（这与 Antigravity 官方 CLI/ACP 与 Desktop App 分离存储的机制一致，也与原版 Tabgent 不实时同步 Codex Desktop 的边界相同）。
-- 你可以在 **AgyTab 侧边栏左上角的历史抽屉** 按页面 URL / 最近记录随时找回对话，也可以在终端执行 `cd ~/.agytab/workspace && agy` 后运行 `/resume` 继续同一会话。
+- AgyTab 底层对接官方 **Antigravity CLI（`agy acp`）**，会话数据存储在 Antigravity CLI 会话库中（默认工作目录 `~/.agytab/workspace`），**不会自动实时出现在 Antigravity Desktop App 桌面端的左侧会话列表里**（这是 Antigravity 官方 CLI/ACP 与 Desktop App 分离存储的架构边界）。
+- **如何无缝衔接 Desktop App**：直接点侧边栏顶部的 **Continue in Antigravity App**（外链箭头图标）或消息底部的 **Continue in Antigravity App**，AgyTab 会自动导出带网页 URL/选区/完整对话的上下文文件到 `~/.agytab/handoffs/`、把交接提示词复制到剪贴板并唤起桌面端 Antigravity App，按 `⌘V` 即可无缝接力！
+- **查看全部浏览器历史**：在 **AgyTab 侧边栏左上角的历史抽屉** 可按页面 URL / 最近记录随时找回对话；也可以在终端执行 `cd ~/.agytab/workspace && agy` 后运行 `/resume`（或直接复制 Handoff 卡片里的 `CLI Resume` 命令）继续同一会话。
 
 ---
 

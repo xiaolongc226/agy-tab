@@ -14,9 +14,18 @@ const statusText = document.getElementById('statusText');
 const btnHistory = document.getElementById('btnHistory');
 const btnCloseHistory = document.getElementById('btnCloseHistory');
 const btnNewChat = document.getElementById('btnNewChat');
+const btnHandoff = document.getElementById('btnHandoff');
 const btnExport = document.getElementById('btnExport');
 const btnFullPage = document.getElementById('btnFullPage');
 const btnTheme = document.getElementById('btnTheme');
+
+const handoffBanner = document.getElementById('handoffBanner');
+const handoffTitle = document.getElementById('handoffTitle');
+const handoffDesc = document.getElementById('handoffDesc');
+const btnCloseHandoff = document.getElementById('btnCloseHandoff');
+const btnCopyHandoffPrompt = document.getElementById('btnCopyHandoffPrompt');
+const btnCopyHandoffPath = document.getElementById('btnCopyHandoffPath');
+const btnCopyCliResume = document.getElementById('btnCopyCliResume');
 
 const tabContextPill = document.getElementById('tabContextPill');
 const tabFavicon = document.getElementById('tabFavicon');
@@ -73,6 +82,7 @@ if (isFullMode) {
 let bridge = { status: 'connecting', serverInfo: null, error: null };
 let prefs = { theme: 'system' };
 let tabState = null;
+let lastHandoff = null;
 let attachments = [];
 let includeSelection = true;
 let lastDismissedSelection = '';
@@ -94,6 +104,8 @@ port.onMessage.addListener((msg) => {
     renderTabState();
   } else if (msg.type === 'history.list') {
     renderHistoryList(msg);
+  } else if (msg.type === 'handoff.result') {
+    showHandoffResult(msg.result);
   } else if (msg.type === 'ui.error') {
     sessionError.textContent = msg.message;
     sessionError.classList.remove('hidden');
@@ -338,6 +350,14 @@ function renderTabState() {
           setTimeout(() => (copyBtn.textContent = 'Copy'), 1200);
         });
         actions.appendChild(copyBtn);
+        const handoffBtn = document.createElement('button');
+        handoffBtn.type = 'button';
+        handoffBtn.className = 'msg-action-btn';
+        handoffBtn.textContent = 'Continue in Antigravity App';
+        handoffBtn.addEventListener('click', () => {
+          port.postMessage({ type: 'ui.handoff' });
+        });
+        actions.appendChild(handoffBtn);
         wrap.appendChild(actions);
       }
 
@@ -716,6 +736,48 @@ btnPlanMode.addEventListener('click', () => {
 // --- Header Controls & Popovers ---
 btnNewChat.addEventListener('click', () => {
   port.postMessage({ type: 'ui.newChat' });
+});
+
+btnHandoff.addEventListener('click', () => {
+  port.postMessage({ type: 'ui.handoff' });
+});
+
+function showHandoffResult(res) {
+  if (!res?.ok) return;
+  lastHandoff = res;
+  // Also copy via browser clipboard API as cross-platform fallback
+  if (res.handoffPrompt && !res.copiedToClipboard) {
+    navigator.clipboard.writeText(res.handoffPrompt).catch(() => {});
+  }
+  handoffTitle.textContent = res.appLaunched
+    ? 'Switched to Antigravity App — press ⌘V to paste'
+    : 'Handoff file saved & prompt copied';
+  handoffDesc.textContent = `Context saved to:\n${res.filePath}`;
+  handoffBanner.classList.remove('hidden');
+  chatStream.scrollTop = 0;
+}
+
+btnCloseHandoff.addEventListener('click', () => handoffBanner.classList.add('hidden'));
+
+btnCopyHandoffPrompt.addEventListener('click', () => {
+  if (!lastHandoff?.handoffPrompt) return;
+  navigator.clipboard.writeText(lastHandoff.handoffPrompt);
+  btnCopyHandoffPrompt.textContent = 'Copied!';
+  setTimeout(() => (btnCopyHandoffPrompt.textContent = 'Copy Prompt'), 1200);
+});
+
+btnCopyHandoffPath.addEventListener('click', () => {
+  if (!lastHandoff?.filePath) return;
+  navigator.clipboard.writeText(lastHandoff.filePath);
+  btnCopyHandoffPath.textContent = 'Copied!';
+  setTimeout(() => (btnCopyHandoffPath.textContent = 'Copy Path'), 1200);
+});
+
+btnCopyCliResume.addEventListener('click', () => {
+  if (!lastHandoff?.cliResumeCommand) return;
+  navigator.clipboard.writeText(lastHandoff.cliResumeCommand);
+  btnCopyCliResume.textContent = 'Copied!';
+  setTimeout(() => (btnCopyCliResume.textContent = 'CLI Resume'), 1200);
 });
 
 btnFullPage.addEventListener('click', () => {
