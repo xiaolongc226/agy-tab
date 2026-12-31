@@ -85,7 +85,10 @@
       <aside id="historyDrawer" class="drawer hidden">
         <div class="drawer-header">
           <span class="drawer-title">Conversations</span>
-          <button id="btnCloseHistory" class="icon-btn" type="button" title="Close">&times;</button>
+          <div style="display:flex;align-items:center;gap:4px;">
+            <button id="btnOpenHubDrawer" class="btn-secondary btn-xs" type="button" title="Open lossless Antigravity Web Hub (agy --hub)">Open Hub</button>
+            <button id="btnCloseHistory" class="icon-btn" type="button" title="Close">&times;</button>
+          </div>
         </div>
         <div class="drawer-body">
           <div class="drawer-section">
@@ -119,7 +122,8 @@
           </div>
           <div id="handoffDesc" class="handoff-desc"></div>
           <div class="handoff-actions">
-            <button id="btnCopyHandoffPrompt" class="btn-primary btn-xs" type="button">Copy Prompt</button>
+            <button id="btnOpenHubBanner" class="btn-primary btn-xs" type="button" title="Open full Antigravity Web Hub with 100% lossless context">Open Hub (Lossless)</button>
+            <button id="btnCopyHandoffPrompt" class="btn-secondary btn-xs" type="button">Copy Prompt</button>
             <button id="btnCopyHandoffPath" class="btn-secondary btn-xs" type="button">Copy Path</button>
             <button id="btnCopyCliResume" class="btn-secondary btn-xs" type="button">CLI Resume</button>
           </div>

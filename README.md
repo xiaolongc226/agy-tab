@@ -75,7 +75,7 @@ npm run install:host   # macOS 也可直接双击 Install.command
   - 审批策略：`Safe Auto`（自动放行只读浏览工具，点击/输入/跳转及本机命令弹窗确认）、`Ask`（全部确认）、`Full`（全部自动放行）
   - 标签页作用域：`This Tab`（仅当前页）、`Window`（当前窗口，默认）、`All`（所有窗口）
 - **模型、思考深度与模式切换**：动态读取你账号可用的 Antigravity 模型、Thinking Level（Low / Medium / High / Extra）以及 Plan 模式。
-- **一键转入 Antigravity Desktop App（Handoff）**：点击侧边栏顶部（或任意回复底部）的「Continue in Antigravity App」按钮，自动将当前网页上下文与完整对话记录导出到 `~/.agytab/handoffs/`、复制交接提示词到剪贴板，并一键唤起本地 Antigravity Desktop App，`⌘V` 粘贴即可在桌面端接着写代码或跑复杂任务。
+- **无损直连 Antigravity Hub & 桌面端交接**：支持**懒创建会话**（切换标签页不再产生空会话）；一键点击 **Open Hub (Lossless)** 自动拉起本地 `agy --hub` 完整可视化工作台（100% 原生无损续聊），也可一键导出到 `~/.agytab/handoffs/` 并唤起 Antigravity Desktop App 接力。
 - **页面会话历史与附件**：按 URL 索引保存历史会话（随时恢复），支持拖拽/粘贴截图和文件附件，支持一键导出 Markdown。
 
 ---

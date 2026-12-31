@@ -6,7 +6,7 @@ import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import { NativeMessagingReader, writeNativeMessage } from '../bridge/native-framing.js';
 import { ChromeMcpServer, CHROME_BROWSER_TOOLS } from '../bridge/mcp-server.js';
-import { BridgeCore, buildBrowserContextBlock, buildHandoffMarkdown } from '../bridge/bridge-core.js';
+import { BridgeCore, buildBrowserContextBlock, buildHandoffMarkdown, parseHubUrl } from '../bridge/bridge-core.js';
 import { renderMarkdown } from '../extension/ui/markdown.js';
 import { isRestrictedUrl, isHttpUrl } from '../extension/browser-tools.js';
 
@@ -222,6 +222,7 @@ test('buildHandoffMarkdown and BridgeCore session.handoff export clean handoff f
     assert.equal(sent[0].ok, true);
     const res = sent[0].result;
     assert.ok(fs.existsSync(res.filePath), 'Handoff markdown file should exist on disk');
+    assert.doesNotMatch(res.fileName, /\.-/, 'Handoff filename should not contain a stray dot');
     assert.match(res.handoffPrompt, new RegExp(res.fileName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
     assert.match(res.cliResumeCommand, /agy --conversation sess-99/);
     const written = fs.readFileSync(res.filePath, 'utf8');
@@ -229,4 +230,10 @@ test('buildHandoffMarkdown and BridgeCore session.handoff export clean handoff f
   } finally {
     fs.rmSync(tmpBase, { recursive: true, force: true });
   }
+});
+
+test('parseHubUrl extracts authenticated localhost URL from agy --hub output', () => {
+  const sample = 'Antigravity Hub listening\nOpen: http://localhost:4400/#t=abc123def456\nPress Ctrl+C to stop';
+  assert.equal(parseHubUrl(sample), 'http://localhost:4400/#t=abc123def456');
+  assert.equal(parseHubUrl('no url here'), null);
 });

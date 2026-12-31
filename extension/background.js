@@ -14,7 +14,52 @@ import { executeBrowserTool, isRestrictedUrl } from './browser-tools.js';
 const NATIVE_HOST_NAME = 'com.agytab.bridge';
 const HISTORY_STORAGE_KEY = 'agytab_page_history_v1';
 const PREFS_STORAGE_KEY = 'agytab_prefs_v1';
+const CONFIG_CACHE_STORAGE_KEY = 'agytab_config_options_v1';
 const MAX_HISTORY_ENTRIES = 200;
+
+const FALLBACK_CONFIG_OPTIONS = [
+  {
+    id: 'model',
+    name: 'Model',
+    category: 'model',
+    type: 'select',
+    currentValue: '',
+    options: [
+      { value: 'gemini-4-neon', name: 'Gemini Neon' },
+      { value: 'gemini-4-carbon', name: 'Gemini Carbon' },
+      { value: 'gemini-4-hydrogen', name: 'Gemini Hydrogen' },
+      { value: 'gemini-pro-orchestrator-neon', name: 'Orchestrator (Neon)' },
+    ],
+  },
+  {
+    id: 'thought_level',
+    name: 'Thinking Level',
+    category: 'thought_level',
+    type: 'select',
+    currentValue: 'high',
+    options: [
+      { value: 'low', name: 'Low' },
+      { value: 'medium', name: 'Medium' },
+      { value: 'high', name: 'High' },
+      { value: 'xhigh', name: 'Extra' },
+    ],
+  },
+  {
+    id: 'mode',
+    name: 'Mode',
+    category: 'mode',
+    type: 'select',
+    currentValue: 'default',
+    options: [
+      { value: 'default', name: 'Default' },
+      { value: 'accept-edits', name: 'Accept edits' },
+      { value: 'auto', name: 'Auto' },
+      { value: 'plan', name: 'Plan' },
+    ],
+  },
+];
+
+let cachedConfigOptions = FALLBACK_CONFIG_OPTIONS;
 
 // --- Native Host Transport ---
 let nativePort = null;
@@ -47,11 +92,32 @@ let userPrefs = {
 
 async function loadPrefs() {
   try {
-    const data = await chrome.storage.local.get(PREFS_STORAGE_KEY);
+    const data = await chrome.storage.local.get([PREFS_STORAGE_KEY, CONFIG_CACHE_STORAGE_KEY]);
     if (data[PREFS_STORAGE_KEY]) {
       userPrefs = { ...userPrefs, ...data[PREFS_STORAGE_KEY] };
     }
+    if (Array.isArray(data[CONFIG_CACHE_STORAGE_KEY]) && data[CONFIG_CACHE_STORAGE_KEY].length > 0) {
+      cachedConfigOptions = data[CONFIG_CACHE_STORAGE_KEY];
+    }
   } catch {}
+}
+
+async function cacheConfigOptions(configOptions) {
+  if (!Array.isArray(configOptions) || configOptions.length === 0) return;
+  cachedConfigOptions = configOptions;
+  try {
+    await chrome.storage.local.set({ [CONFIG_CACHE_STORAGE_KEY]: configOptions });
+  } catch {}
+}
+
+function buildInitialConfigOptions() {
+  return cachedConfigOptions.map((opt) => {
+    const cloned = { ...opt, options: Array.isArray(opt.options) ? [...opt.options] : [] };
+    if (cloned.id === 'model' && userPrefs.model) cloned.currentValue = userPrefs.model;
+    if (cloned.id === 'thought_level' && userPrefs.thoughtLevel) cloned.currentValue = userPrefs.thoughtLevel;
+    if (cloned.id === 'mode' && userPrefs.mode) cloned.currentValue = userPrefs.mode;
+    return cloned;
+  });
 }
 
 async function savePrefs(partial) {
@@ -73,9 +139,9 @@ function createEmptyTabState(tabId, tabMeta = {}) {
     conversationTitle: '',
     messages: [], // { id, role: 'user'|'assistant', text, thoughts, toolCalls: [], attachments: [], timestamp, streaming }
     pendingPermissions: [], // { requestId, toolCall, options }
-    configOptions: [],
+    configOptions: buildInitialConfigOptions(),
     models: null,
-    modes: null,
+    modes: { currentModeId: userPrefs.mode || 'default' },
     availableCommands: [],
     usage: null,
     running: false,
@@ -547,7 +613,8 @@ async function ensureTabSession(tabId) {
   state.sessionId = res.sessionId;
   state.models = res.models || null;
   state.modes = res.modes || null;
-  state.configOptions = res.configOptions || [];
+  state.configOptions = res.configOptions || buildInitialConfigOptions();
+  cacheConfigOptions(res.configOptions).catch(() => {});
   bindSessionToTab(state.sessionId, tabId);
   broadcastTabState(tabId);
   return state;
@@ -563,11 +630,13 @@ async function resetTabSession(tabId) {
   state.conversationTitle = '';
   state.messages = [];
   state.pendingPermissions = [];
+  state.configOptions = buildInitialConfigOptions();
+  state.modes = { currentModeId: userPrefs.mode || 'default' };
   state.usage = null;
   state.running = false;
   state.error = null;
   broadcastTabState(tabId);
-  await ensureTabSession(tabId);
+  // Lazy session creation: do NOT call session/new until the user sends a prompt
   return state;
 }
 
@@ -724,10 +793,6 @@ async function handleUiMessage(port, meta, msg) {
       if (tabId) {
         const state = await getOrCreateTabState(tabId);
         port.postMessage({ type: 'tab.state', state });
-        // Proactively create session if bridge is connected
-        if (bridgeState.status === 'connected' && !state.sessionId) {
-          ensureTabSession(tabId).catch(() => {});
-        }
       }
       break;
     }
@@ -741,7 +806,8 @@ async function handleUiMessage(port, meta, msg) {
       }
       await ensureBridgeInitialized();
       if (meta.boundTabId) {
-        await ensureTabSession(meta.boundTabId);
+        const state = await getOrCreateTabState(meta.boundTabId);
+        port.postMessage({ type: 'tab.state', state });
       }
       break;
     }
@@ -751,7 +817,8 @@ async function handleUiMessage(port, meta, msg) {
       bridgeState = { ...bridgeState, status: 'connected', error: null };
       broadcastBridgeState();
       if (meta.boundTabId) {
-        await ensureTabSession(meta.boundTabId);
+        const state = await getOrCreateTabState(meta.boundTabId);
+        port.postMessage({ type: 'tab.state', state });
       }
       break;
     }
@@ -786,21 +853,29 @@ async function handleUiMessage(port, meta, msg) {
 
     case 'ui.setConfig': {
       if (!meta.boundTabId) return;
-      const state = await ensureTabSession(meta.boundTabId);
-      const res = await bridgeRequest('session.setConfig', {
-        sessionId: state.sessionId,
-        configId: msg.configId,
-        value: msg.value,
-      });
-      if (Array.isArray(res?.configOptions)) {
-        state.configOptions = res.configOptions;
-      } else if (Array.isArray(state.configOptions)) {
-        const opt = state.configOptions.find((c) => c.id === msg.configId);
-        if (opt) opt.currentValue = msg.value;
-      }
+      const state = await getOrCreateTabState(meta.boundTabId);
       if (msg.configId === 'model') await savePrefs({ model: msg.value });
       if (msg.configId === 'thought_level') await savePrefs({ thoughtLevel: msg.value });
       if (msg.configId === 'mode') await savePrefs({ mode: msg.value });
+
+      if (state.sessionId) {
+        const res = await bridgeRequest('session.setConfig', {
+          sessionId: state.sessionId,
+          configId: msg.configId,
+          value: msg.value,
+        });
+        if (Array.isArray(res?.configOptions)) {
+          state.configOptions = res.configOptions;
+          cacheConfigOptions(res.configOptions).catch(() => {});
+        }
+      }
+      if (Array.isArray(state.configOptions)) {
+        const opt = state.configOptions.find((c) => c.id === msg.configId);
+        if (opt) opt.currentValue = msg.value;
+      }
+      if (msg.configId === 'mode') {
+        state.modes = { ...(state.modes || {}), currentModeId: msg.value };
+      }
       broadcastTabState(meta.boundTabId);
       break;
     }
@@ -901,6 +976,25 @@ async function handleUiMessage(port, meta, msg) {
       break;
     }
 
+    case 'ui.openHub': {
+      const res = await bridgeRequest('hub.open', {});
+      if (res?.url) {
+        // Reuse existing localhost Hub tab if open, otherwise create a new tab
+        const baseOrigin = new URL(res.url).origin;
+        const tabs = await chrome.tabs.query({});
+        const existing = tabs.find((t) => (t.url || '').startsWith(baseOrigin));
+        if (existing?.id) {
+          await chrome.tabs.update(existing.id, { active: true });
+          if (existing.windowId) {
+            await chrome.windows.update(existing.windowId, { focused: true }).catch(() => {});
+          }
+        } else {
+          await chrome.tabs.create({ url: res.url });
+        }
+      }
+      break;
+    }
+
     case 'ui.openLink': {
       const url = msg.url;
       if (!url) return;
@@ -925,9 +1019,6 @@ chrome.tabs.onActivated.addListener(async ({ tabId, windowId }) => {
         meta.boundTabId = tabId;
         const state = await getOrCreateTabState(tabId);
         port.postMessage({ type: 'tab.state', state });
-        if (bridgeState.status === 'connected' && !state.sessionId) {
-          ensureTabSession(tabId).catch(() => {});
-        }
       }
     } catch {}
   }

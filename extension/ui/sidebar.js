@@ -26,6 +26,8 @@ const btnCloseHandoff = document.getElementById('btnCloseHandoff');
 const btnCopyHandoffPrompt = document.getElementById('btnCopyHandoffPrompt');
 const btnCopyHandoffPath = document.getElementById('btnCopyHandoffPath');
 const btnCopyCliResume = document.getElementById('btnCopyCliResume');
+const btnOpenHubBanner = document.getElementById('btnOpenHubBanner');
+const btnOpenHubDrawer = document.getElementById('btnOpenHubDrawer');
 
 const tabContextPill = document.getElementById('tabContextPill');
 const tabFavicon = document.getElementById('tabFavicon');
@@ -778,6 +780,23 @@ btnCopyCliResume.addEventListener('click', () => {
   navigator.clipboard.writeText(lastHandoff.cliResumeCommand);
   btnCopyCliResume.textContent = 'Copied!';
   setTimeout(() => (btnCopyCliResume.textContent = 'CLI Resume'), 1200);
+});
+
+function openAntigravityHub(btn) {
+  const prevText = btn.textContent;
+  btn.textContent = 'Opening…';
+  btn.disabled = true;
+  port.postMessage({ type: 'ui.openHub' });
+  setTimeout(() => {
+    btn.textContent = prevText;
+    btn.disabled = false;
+  }, 2200);
+}
+
+btnOpenHubBanner.addEventListener('click', () => openAntigravityHub(btnOpenHubBanner));
+btnOpenHubDrawer.addEventListener('click', () => {
+  openAntigravityHub(btnOpenHubDrawer);
+  historyDrawer.classList.add('hidden');
 });
 
 btnFullPage.addEventListener('click', () => {

@@ -6,10 +6,34 @@
 import crypto from 'node:crypto';
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { AcpClient, findAgyBinary } from './acp-client.js';
 import { ChromeMcpServer, READ_ONLY_BROWSER_TOOLS } from './mcp-server.js';
+
+export function parseHubUrl(output) {
+  const match = String(output || '').match(/https?:\/\/(?:localhost|127\.0\.0\.1):\d+\/[^\s"'<>]*/);
+  return match ? match[0] : null;
+}
+
+function findAvailablePort(preferredPort = 4400) {
+  return new Promise((resolve) => {
+    const tryPort = (port) => {
+      const srv = net.createServer();
+      srv.unref();
+      srv.once('error', () => {
+        if (port !== 0) tryPort(0);
+        else resolve(4400);
+      });
+      srv.listen(port, '127.0.0.1', () => {
+        const chosen = srv.address().port;
+        srv.close(() => resolve(chosen));
+      });
+    };
+    tryPort(preferredPort);
+  });
+}
 
 const MAX_UI_PREVIEW_CHARS = 16000;
 const TOOL_CALL_TIMEOUT_MS = 45000;
@@ -158,6 +182,9 @@ export class BridgeCore {
 
     this.acp = null;
     this.mcp = null;
+    this.hubProc = null;
+    this.hubUrl = null;
+    this.hubStarting = null;
     this.pendingToolCalls = new Map();
     this.pendingPermissions = new Map();
     this.sessionPolicies = new Map(); // sessionId -> 'ask' | 'auto-safe' | 'full'
@@ -440,7 +467,7 @@ export class BridgeCore {
         const handoffDir = path.join(path.dirname(this.workspaceDir), 'handoffs');
         fs.mkdirSync(handoffDir, { recursive: true });
         const now = new Date();
-        const stamp = now.toISOString().replace(/[-:T]/g, '').slice(0, 15);
+        const stamp = now.toISOString().replace(/[-:T.]/g, '').slice(0, 14);
         const slug = slugifyTitle(payload.conversationTitle || payload.pageTitle);
         const fileName = `${stamp}-${slug}.md`;
         const filePath = path.join(handoffDir, fileName);
@@ -465,8 +492,88 @@ export class BridgeCore {
         };
       }
 
+      case 'hub.open': {
+        return await this._ensureHubStarted(payload.port || 4400);
+      }
+
       default:
         throw new Error(`Unknown bridge command: ${type}`);
+    }
+  }
+
+  async _ensureHubStarted(preferredPort = 4400) {
+    if (this.hubUrl && this.hubProc && !this.hubProc.killed && this.hubProc.exitCode === null) {
+      return { ok: true, url: this.hubUrl, reused: true };
+    }
+    if (this.hubStarting) return this.hubStarting;
+
+    this.hubStarting = (async () => {
+      this._ensureWorkspaceDir();
+      const port = await findAvailablePort(preferredPort);
+      const env = {
+        ...process.env,
+        PATH: [
+          path.dirname(this.agyBin),
+          path.join(os.homedir(), '.local', 'bin'),
+          '/opt/homebrew/bin',
+          '/usr/local/bin',
+          '/usr/bin',
+          '/bin',
+          process.env.PATH || '',
+        ]
+          .filter(Boolean)
+          .join(':'),
+      };
+
+      this.logger('info', `Starting agy --hub --hub-port ${port} in ${this.workspaceDir}`);
+      const proc = spawn(this.agyBin, ['--hub', '--hub-port', String(port)], {
+        cwd: this.workspaceDir,
+        env,
+        detached: true,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+      this.hubProc = proc;
+
+      const url = await new Promise((resolve, reject) => {
+        let combined = '';
+        const timer = setTimeout(() => {
+          reject(new Error(`Timed out waiting for agy --hub URL. Output: ${combined.slice(0, 300)}`));
+        }, 15000);
+
+        const onChunk = (chunk) => {
+          combined += chunk.toString();
+          const detected = parseHubUrl(combined);
+          if (detected) {
+            clearTimeout(timer);
+            proc.stdout.off('data', onChunk);
+            proc.stderr.off('data', onChunk);
+            proc.unref();
+            resolve(detected);
+          }
+        };
+
+        proc.stdout.on('data', onChunk);
+        proc.stderr.on('data', onChunk);
+        proc.once('error', (err) => {
+          clearTimeout(timer);
+          reject(err);
+        });
+        proc.once('exit', (code) => {
+          this.hubProc = null;
+          this.hubUrl = null;
+          clearTimeout(timer);
+          reject(new Error(`agy --hub exited prematurely (code=${code}): ${combined.slice(0, 300)}`));
+        });
+      });
+
+      this.hubUrl = url;
+      return { ok: true, url, port, reused: false };
+    })();
+
+    try {
+      return await this.hubStarting;
+    } finally {
+      this.hubStarting = null;
     }
   }
 
