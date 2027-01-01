@@ -4,8 +4,8 @@
 
 **AgyTab** 是 Google Antigravity 版的 [Tabgent](https://github.com/FibonaAI/tabgent)：一个开源 Chrome Manifest V3 侧边栏扩展，直接通过官方 `agy acp`（Agent Client Protocol）与你本机已登录的 Google Antigravity 账号相连，**无需额外配置 API Key**、**无任何云端中转服务器**、**零第三方 npm 依赖**。
 
-> Chrome 应用商店页面（审核中 / Pending review）：https://chromewebstore.google.com/detail/cldclocaieajfgcbmkaimbcghokadich
-> 审核通过后可直接从 Chrome 应用商店一键安装扩展，再运行一次本机桥接安装脚本即可使用；审核期间可按下方步骤直接本地加载 `extension/`。
+> **Chrome 应用商店已正式上线**：https://chromewebstore.google.com/detail/cldclocaieajfgcbmkaimbcghokadich
+> 直接从 Chrome 应用商店一键安装扩展，再运行一次本机桥接安装脚本 `npm run install:host` 即可使用（也支持开发者模式本地加载 `extension/`）。
 
 ---
 
@@ -19,7 +19,7 @@
 1. 检查本机是否已安装 Node.js 18+ 和 Antigravity CLI（agy）；如果缺少 agy，请使用官方脚本安装（curl -fsSL https://antigravity.google/cli/install.sh | bash），并运行 `agy login --status` 确认登录状态。
 2. 将仓库克隆到稳定的本地目录（例如 ~/agy-tab），阅读仓库内的 AGENTS.md。
 3. 在仓库目录运行 `npm run install:host` 和 `npm test` 验证本机 Native Messaging Host 与测试通过。
-4. 引导我安装 Chrome 扩展（若 Chrome 应用商店已上线则直接安装 https://chromewebstore.google.com/detail/cldclocaieajfgcbmkaimbcghokadich ；否则打开 chrome://extensions 开启开发者模式，点击「加载已解压的扩展程序」选择 ~/agy-tab/extension），并确认侧边栏显示绿色 Antigravity 连接状态。
+4. 引导我打开 Chrome 应用商店直接安装扩展（https://chromewebstore.google.com/detail/cldclocaieajfgcbmkaimbcghokadich ，或在 chrome://extensions 开启开发者模式加载 ~/agy-tab/extension），并确认侧边栏显示绿色 Antigravity 连接状态。
 ```
 
 > 也可以直接把仓库链接 `https://github.com/xiaolongc226/agy-tab` 发给你的 Agent 说“帮我安装这个插件”，仓库内置了 [AGENTS.md](AGENTS.md) 供 Agent 自动遵循。
@@ -49,9 +49,9 @@ npm run install:host   # macOS 也可直接双击 Install.command
 > `install:host` 会自动同时将 **Chrome 应用商店正式版 ID**（`cldclocaieajfgcbmkaimbcghokadich`）和 **本地解压版 ID**（`ekecnmffdcpegjcnbcgijmfmeceiejmc`）写入 Chrome Native Messaging 白名单，两种方式开箱即用。
 
 ### 第二步：在 Chrome 安装扩展（二选一）
-- **方式 A · Chrome 应用商店（上线后推荐）**：
-  直接打开 https://chromewebstore.google.com/detail/cldclocaieajfgcbmkaimbcghokadich 点击「添加至 Chrome」（目前处于 Chrome 应用商店审核中）。
-- **方式 B · 本地加载（立即可用）**：
+- **方式 A · Chrome 应用商店（推荐，一键安装）**：
+  直接打开 https://chromewebstore.google.com/detail/cldclocaieajfgcbmkaimbcghokadich 点击「添加至 Chrome」。
+- **方式 B · 本地加载（开发调试用）**：
   1. 打开 `chrome://extensions`，开启右上角 **开发者模式（Developer mode）**；
   2. 点击 **加载已解压的扩展程序（Load unpacked）**，选择 `~/agy-tab/extension`。
 

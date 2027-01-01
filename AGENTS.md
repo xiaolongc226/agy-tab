@@ -46,9 +46,9 @@ If a user gives you this repository (`https://github.com/xiaolongc226/agy-tab`) 
    npm run install:host -- --check
    ```
 4. Guide the user to install the Chrome extension (either option works immediately with the registered host):
-   - **Option A — Chrome Web Store** (once approved/published):
+   - **Option A — Chrome Web Store (Recommended)**:
      Open `https://chromewebstore.google.com/detail/cldclocaieajfgcbmkaimbcghokadich` and click **Add to Chrome**.
-   - **Option B — Load unpacked** (available immediately):
+   - **Option B — Load unpacked (for local development)**:
      - Open `chrome://extensions`
      - Enable **Developer mode**
      - Click **Load unpacked** and select `~/agy-tab/extension`
